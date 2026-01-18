@@ -1,0 +1,5 @@
+{
+  "name": "The Dramaturg",
+  "description": "A computational creative engine for generating full-stack Broadway musical artifacts, including scripts, scores, and audio generation code.",
+  "requestFramePermissions": []
+}
