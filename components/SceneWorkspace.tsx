@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ShowBible, SceneArtifacts, SceneOutline } from '../types';
 import { ScrollText, Music, Terminal, Lightbulb, PlayCircle, Download, ChevronLeft, Mic2, AlertCircle } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import { ScoreViewer } from './ScoreViewer';
 
 interface Props {
   bible: ShowBible;
@@ -160,7 +161,7 @@ export const SceneWorkspace: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
         
         {/* Main Content Area */}
         <div className="flex-1 overflow-y-auto p-8 relative">
@@ -184,20 +185,39 @@ export const SceneWorkspace: React.FC<Props> = ({
              </div>
            )}
 
-            {/* Score View */}
-           {activeTab === 'score' && (
-             <div className="max-w-4xl mx-auto bg-[#fdf6e3] text-slate-900 p-8 shadow-2xl min-h-full border-4 border-double border-slate-300">
-                <div className="flex justify-between items-center border-b-2 border-slate-800 pb-4 mb-6">
-                    <h3 className="font-serif font-bold text-2xl">Musical Score (ABC)</h3>
-                    <button onClick={() => navigator.clipboard.writeText(artifacts?.scoreABC || '')} className="flex items-center text-xs font-bold uppercase tracking-widest hover:text-amber-600">
-                        <Download className="w-4 h-4 mr-2" /> Export
-                    </button>
-                </div>
-                <pre className="font-mono text-sm bg-white p-6 border border-slate-200 overflow-x-auto text-slate-800">
-                    {artifacts?.scoreABC}
-                </pre>
-             </div>
-           )}
+{/* Score View */}
+
+{activeTab === 'score' && (
+  <div className="max-w-4xl mx-auto bg-[#fdf6e3] text-slate-900 p-8 shadow-2xl min-h-full border-4 border-double border-slate-300">
+    
+    {/* Header with Export Button */}
+    <div className="flex justify-between items-center border-b-2 border-slate-800 pb-4 mb-6">
+      <h3 className="font-serif font-bold text-2xl">Musical Score (ABC)</h3>
+      <button 
+        onClick={() => navigator.clipboard.writeText(artifacts?.scoreABC || '')} 
+        className="flex items-center text-xs font-bold uppercase tracking-widest hover:text-amber-600"
+      >
+        <Download className="w-4 h-4 mr-2" /> Copy to Clipboard
+      </button>
+    </div>
+
+    {/* THE VISUALIZER */}
+    {/* We pass the text string into the visualizer to be painted as music */}
+    <div className="bg-white p-2 shadow-inner">
+       <ScoreViewer abcNotation={artifacts?.scoreABC || ''} />
+    </div>
+
+    {/* Optional: Keep the raw text below nicely folded if you still need to debug it, 
+        or remove this details block entirely if you trust the visuals. */}
+    <details className="mt-8 text-xs font-mono text-slate-500 cursor-pointer">
+      <summary>View Raw ABC Code</summary>
+      <pre className="mt-2 p-4 bg-slate-100 overflow-x-auto">
+        {artifacts?.scoreABC}
+      </pre>
+    </details>
+
+  </div>
+)}
 
            {/* Audio Code View */}
            {activeTab === 'audio' && (
@@ -233,7 +253,7 @@ export const SceneWorkspace: React.FC<Props> = ({
         </div>
 
         {/* Sidebar: The Director's Bullhorn */}
-        <div className="w-80 bg-slate-950 border-l border-slate-800 flex flex-col shrink-0">
+        <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
             <div className="p-4 bg-slate-900 border-b border-slate-800">
                 <h3 className="text-sm font-bold text-amber-500 uppercase tracking-widest flex items-center">
                     <Mic2 className="w-4 h-4 mr-2" />

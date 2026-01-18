@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ProjectSetup } from './components/ProjectSetup';
 import { BibleViewer } from './components/BibleViewer';
 import { SceneWorkspace } from './components/SceneWorkspace';
@@ -6,15 +6,38 @@ import { GeminiService } from './services/geminiService';
 import { AppState, ProjectConfig, ShowBible, SceneArtifacts } from './types';
 
 const App: React.FC = () => {
-  const [state, setState] = useState<AppState>(AppState.SETUP);
-  const [config, setConfig] = useState<ProjectConfig | null>(null);
-  const [bible, setBible] = useState<ShowBible | null>(null);
   
-  const gemini = useMemo(() => new GeminiService(), []);
-  
-  const [audioFeedbackHistory, setAudioFeedbackHistory] = useState<string>('');
+    const [state, setState] = useState<AppState>(() => {
+    const saved = localStorage.getItem("dt_state");
+    return saved ? JSON.parse(saved) : AppState.SETUP;
+  });
 
-  const handleProjectSubmit = async (newConfig: ProjectConfig) => {
+  const [config, setConfig] = useState<ProjectConfig | null>(() => {
+    const saved = localStorage.getItem("dt_config");
+    return saved ? JSON.parse(saved) : null;
+  });
+
+  const [bible, setBible] = useState<ShowBible | null>(() => {
+    const saved = localStorage.getItem("dt_bible");
+    return saved ? JSON.parse(saved) : null;
+  });
+
+  // --- 2. THE BLACK BOX RECORDER (Auto-Save) ---
+  // This runs automatically whenever 'state', 'config', or 'bible' changes.
+  
+  useEffect(() => {
+    localStorage.setItem("dt_state", JSON.stringify(state));
+    localStorage.setItem("dt_config", JSON.stringify(config));
+    localStorage.setItem("dt_bible", JSON.stringify(bible));
+    
+    console.log("💾 Auto-saved state metadata");
+  }, [state, config, bible]); 
+
+    const gemini = useMemo(() => new GeminiService(), []);
+  
+    const [audioFeedbackHistory, setAudioFeedbackHistory] = useState<string>('');
+
+    const handleProjectSubmit = async (newConfig: ProjectConfig) => {
     setConfig(newConfig);
     setState(AppState.GENERATING_BIBLE);
     
@@ -36,6 +59,17 @@ const App: React.FC = () => {
   const handleGenerateScene = async (act: number, scene: number, feedback: string): Promise<SceneArtifacts> => {
     if (!gemini || !bible) throw new Error("Service not ready");
     return await gemini.generateScene(bible, act, scene, feedback);
+  };
+
+  // --- EMERGENCY RESET --- //
+
+  const burnArchives = () => {
+    if (window.confirm("⚠️ Burn the archives? This wipes all memory and resets the app.")) {
+      localStorage.removeItem("dt_state");
+      localStorage.removeItem("dt_config");
+      localStorage.removeItem("dt_bible");
+      window.location.reload();
+    }
   };
 
   return (
@@ -80,6 +114,14 @@ const App: React.FC = () => {
             onFeedbackUpdate={setAudioFeedbackHistory}
         />
       )}
+{/* EMERGENCY EXIT BUTTON */}
+      <button 
+        onClick={burnArchives}
+        className="fixed bottom-4 left-4 z-50 text-[10px] font-mono text-red-700 hover:text-red-500 opacity-40 hover:opacity-100 transition-all border border-red-900/30 px-2 py-1 rounded bg-black tracking-widest uppercase"
+      >
+        [Burn Archives]
+      </button>
+
     </div>
   );
 };
